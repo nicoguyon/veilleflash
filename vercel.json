@@ -1,0 +1,16 @@
+{
+  "buildCommand": "",
+  "outputDirectory": "public",
+  "functions": {
+    "api/news.js": { "maxDuration": 120 },
+    "api/tts.js": { "maxDuration": 60 },
+    "api/send-email.js": { "maxDuration": 120 },
+    "api/cron.js": { "maxDuration": 120 }
+  },
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "0 8 * * *"
+    }
+  ]
+}

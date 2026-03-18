@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VeilleFlash - Veille IA automatisee</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg-primary:#f8fafc;--bg-secondary:#ffffff;--bg-card:#ffffff;--bg-hover:#f1f5f9;--cyan:#0284c7;--cyan-light:#0369a1;--cyan-glow:rgba(2,132,199,.15);--text-primary:#0f172a;--text-secondary:#475569;--text-muted:#94a3b8;--border:#e2e8f0;--green:#16a34a;--yellow:#ca8a04;--red:#dc2626;--purple:#9333ea;--orange:#ea580c;--pink:#db2777}
+body{font-family:'Inter',sans-serif;background:var(--bg-primary);color:var(--text-primary);min-height:100vh;line-height:1.6;position:relative}
+code,.mono{font-family:'JetBrains Mono',monospace}
+
+/* Subtle grid background effect */
+body::before{content:'';position:fixed;inset:0;background-image:
+  linear-gradient(rgba(2,132,199,.04) 1px, transparent 1px),
+  linear-gradient(90deg, rgba(2,132,199,.04) 1px, transparent 1px);
+background-size:40px 40px;pointer-events:none;z-index:0}
+body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0%,rgba(2,132,199,.06) 0%,transparent 60%);pointer-events:none;z-index:0}
+body>*{position:relative;z-index:1}
+
+/* Header */
+.header{background:rgba(255,255,255,.92);border-bottom:1px solid var(--border);padding:1rem 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;backdrop-filter:blur(16px)}
+.logo{display:flex;align-items:center;gap:.75rem;font-size:1.5rem;font-weight:800;letter-spacing:-.02em}
+.logo-icon{font-size:1.75rem;color:var(--cyan);filter:drop-shadow(0 0 8px var(--cyan-glow))}
+.logo span{background:linear-gradient(135deg,var(--cyan),var(--cyan-light));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-badge{font-size:.7rem;background:var(--cyan);color:#fff;padding:.15rem .5rem;border-radius:9999px;font-weight:600;letter-spacing:.05em}
+
+/* Stats bar */
+.stats-bar{display:flex;gap:1.5rem;align-items:center;padding:.5rem 2rem;background:rgba(2,132,199,.04);border-bottom:1px solid var(--border);font-size:.75rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;overflow-x:auto;flex-wrap:wrap}
+.stats-bar .stat-item{display:flex;align-items:center;gap:.4rem;white-space:nowrap}
+.stats-bar .stat-item i{color:var(--cyan);font-size:.65rem}
+.stats-bar .stat-value{color:var(--cyan-light);font-weight:600}
+.stats-bar .stat-sep{color:var(--border)}
+
+/* Welcome banner */
+.welcome-banner{background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(168,85,247,.08));border:1px solid rgba(14,165,233,.2);border-radius:.75rem;padding:1rem 1.5rem;margin-bottom:1.25rem;display:flex;align-items:center;gap:1rem;animation:fadeIn .5s ease}
+.welcome-banner .welcome-text{font-size:.95rem;font-weight:500}
+.welcome-banner .welcome-text strong{color:var(--cyan-light)}
+.welcome-banner .welcome-badge{background:rgba(34,197,94,.15);color:var(--green);font-size:.7rem;font-weight:700;padding:.25rem .6rem;border-radius:9999px;white-space:nowrap;border:1px solid rgba(34,197,94,.25)}
+.welcome-banner .dismiss-btn{margin-left:auto;background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1rem;padding:.25rem;transition:color .2s}
+.welcome-banner .dismiss-btn:hover{color:var(--text-primary)}
+
+/* Tabs */
+.tabs{display:flex;gap:.25rem;background:rgba(255,255,255,.92);padding:.75rem 2rem 0;border-bottom:1px solid var(--border);overflow-x:auto;backdrop-filter:blur(12px)}
+.tab{padding:.65rem 1.25rem;cursor:pointer;color:var(--text-secondary);font-size:.875rem;font-weight:500;border-bottom:2px solid transparent;transition:all .2s;white-space:nowrap;display:flex;align-items:center;gap:.5rem;user-select:none}
+.tab:hover{color:var(--text-primary);background:rgba(14,165,233,.05)}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan);text-shadow:0 0 12px var(--cyan-glow)}
+.tab i{font-size:.8rem}
+
+/* Main */
+.main{max-width:1200px;margin:0 auto;padding:1.5rem}
+.panel{display:none}
+.panel.active{display:block;animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* Filter bar */
+.filter-bar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;margin-bottom:1.5rem}
+.search-box{flex:1;min-width:220px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:.5rem;padding:.6rem 1rem .6rem 2.5rem;color:var(--text-primary);font-size:.875rem;font-family:inherit;transition:border-color .2s}
+.search-box:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow)}
+.search-wrap{position:relative;flex:1;min-width:220px}
+.search-wrap i{position:absolute;left:.85rem;top:50%;transform:translateY(-50%);color:var(--text-muted);font-size:.8rem}
+.cat-pills{display:flex;gap:.4rem;flex-wrap:wrap}
+.pill{padding:.3rem .75rem;border-radius:9999px;font-size:.75rem;font-weight:600;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--text-secondary);transition:all .2s;user-select:none;display:flex;align-items:center;gap:.35rem}
+.pill:hover{border-color:var(--cyan);color:var(--cyan)}
+.pill.active{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.pill[data-cat="IA"]{--cat-color:#0ea5e9}.pill[data-cat="Tech"]{--cat-color:#a855f7}.pill[data-cat="Business"]{--cat-color:#f97316}.pill[data-cat="Science"]{--cat-color:#22c55e}.pill[data-cat="Startups"]{--cat-color:#ec4899}
+.pill.active[data-cat]{background:var(--cat-color);border-color:var(--cat-color)}
+.pill .pill-count{background:rgba(255,255,255,.2);padding:.05rem .35rem;border-radius:9999px;font-size:.65rem;font-weight:700;min-width:1.1rem;text-align:center}
+.pill:not(.active) .pill-count{background:rgba(148,163,184,.15)}
+
+/* Article cards */
+.articles-grid{display:flex;flex-direction:column;gap:.75rem}
+.article-card{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:0;border-left:3px solid var(--border);transition:all .3s cubic-bezier(.4,0,.2,1);cursor:pointer;overflow:hidden;display:flex;position:relative}
+.article-card:hover{background:var(--bg-hover);border-color:rgba(2,132,199,.4);transform:translateX(4px);box-shadow:0 0 0 1px rgba(2,132,199,.1),0 4px 24px rgba(0,0,0,.06),0 0 30px rgba(2,132,199,.05)}
+.article-card[data-cat="IA"]{border-left-color:#0ea5e9}.article-card[data-cat="Tech"]{border-left-color:#a855f7}.article-card[data-cat="Business"]{border-left-color:#f97316}.article-card[data-cat="Science"]{border-left-color:#22c55e}.article-card[data-cat="Startups"]{border-left-color:#ec4899}
+
+/* Article thumbnail */
+.article-thumb{width:100px;min-height:100%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:1.8rem;color:rgba(255,255,255,.3);position:relative;overflow:hidden}
+.article-thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 40%,rgba(0,0,0,.15) 100%)}
+.article-thumb[data-cat="IA"]{background:linear-gradient(135deg,#0369a1,#0ea5e9)}
+.article-thumb[data-cat="Tech"]{background:linear-gradient(135deg,#7e22ce,#a855f7)}
+.article-thumb[data-cat="Business"]{background:linear-gradient(135deg,#c2410c,#f97316)}
+.article-thumb[data-cat="Science"]{background:linear-gradient(135deg,#15803d,#22c55e)}
+.article-thumb[data-cat="Startups"]{background:linear-gradient(135deg,#be185d,#ec4899)}
+.article-thumb i{position:relative;z-index:1}
+
+.article-body{padding:1.25rem 1.25rem 1rem 1.25rem;flex:1;min-width:0}
+.article-header{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:.5rem}
+.article-title{font-size:1rem;font-weight:600;line-height:1.4}
+.article-meta{display:flex;gap:.75rem;align-items:center;margin-bottom:.5rem;flex-wrap:wrap}
+.article-source{font-size:.75rem;color:var(--text-muted);font-weight:500;display:flex;align-items:center;gap:.35rem}
+.article-source .source-favicon{width:14px;height:14px;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:.5rem;font-weight:700;color:#fff;flex-shrink:0}
+.article-date{font-size:.75rem;color:var(--text-muted)}
+.article-author{font-size:.7rem;color:var(--text-muted);font-style:italic}
+.article-reading-time{font-size:.65rem;color:var(--cyan);font-weight:600;display:flex;align-items:center;gap:.25rem;background:rgba(14,165,233,.08);padding:.15rem .5rem;border-radius:9999px}
+.relevance{font-size:.65rem;font-weight:700;padding:.2rem .55rem;border-radius:9999px;text-transform:uppercase;letter-spacing:.04em}
+.relevance.haute{background:rgba(34,197,94,.15);color:#22c55e}.relevance.moyenne{background:rgba(234,179,8,.15);color:#eab308}.relevance.basse{background:rgba(100,116,139,.15);color:#94a3b8}
+.cat-badge{font-size:.65rem;font-weight:600;padding:.2rem .55rem;border-radius:9999px;letter-spacing:.02em}
+.cat-badge[data-cat="IA"]{background:rgba(14,165,233,.15);color:#38bdf8}.cat-badge[data-cat="Tech"]{background:rgba(168,85,247,.15);color:#c084fc}.cat-badge[data-cat="Business"]{background:rgba(249,115,22,.15);color:#fb923c}.cat-badge[data-cat="Science"]{background:rgba(34,197,94,.15);color:#4ade80}.cat-badge[data-cat="Startups"]{background:rgba(236,72,153,.15);color:#f472b6}
+.article-excerpt{font-size:.85rem;color:var(--text-secondary);line-height:1.5}
+.article-footer{display:flex;align-items:center;justify-content:space-between;margin-top:.6rem;gap:.5rem}
+.share-btn{background:none;border:1px solid var(--border);color:var(--text-muted);padding:.25rem .6rem;border-radius:.35rem;font-size:.7rem;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.3rem;font-family:inherit}
+.share-btn:hover{border-color:var(--cyan);color:var(--cyan)}
+
+/* Filter animation */
+.article-card.fade-out{opacity:0;transform:translateY(-10px) scale(.98);max-height:0;padding:0;margin:0;border:0;overflow:hidden;transition:all .3s ease}
+.article-card.fade-in{animation:cardFadeIn .35s ease forwards}
+@keyframes cardFadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+
+/* Toast notification */
+.toast{position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);background:#fff;border:1px solid var(--cyan);color:var(--text-primary);padding:.65rem 1.25rem;border-radius:.5rem;font-size:.85rem;font-weight:500;z-index:9999;display:flex;align-items:center;gap:.5rem;box-shadow:0 8px 32px rgba(0,0,0,.1);transition:transform .3s ease,opacity .3s ease;opacity:0}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast i{color:var(--cyan)}
+
+/* Sources grid */
+.sources-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1rem}
+.source-card{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem;transition:all .25s}
+.source-card:hover{border-color:var(--cyan);box-shadow:0 4px 24px rgba(0,0,0,.06)}
+.source-top{display:flex;align-items:center;gap:1rem;margin-bottom:.75rem}
+.source-icon{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.1);position:relative;overflow:hidden}
+.source-icon::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent 60%);border-radius:inherit}
+.source-info{flex:1}
+.source-name{font-weight:600;font-size:.95rem}
+.source-url{font-size:.75rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace}
+.source-stats{display:flex;gap:1.5rem;margin-bottom:.75rem;font-size:.8rem;color:var(--text-secondary)}
+.source-stats i{color:var(--cyan);margin-right:.3rem}
+.source-footer{display:flex;justify-content:space-between;align-items:center}
+.toggle{position:relative;width:44px;height:24px;cursor:pointer}
+.toggle input{display:none}
+.toggle-track{position:absolute;inset:0;background:var(--text-muted);border-radius:12px;transition:background .25s}
+.toggle input:checked+.toggle-track{background:var(--green)}
+.toggle-thumb{position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:transform .25s;z-index:1}
+.toggle input:checked~.toggle-thumb{transform:translateX(20px)}
+.toggle-label{font-size:.75rem;font-weight:500}
+.add-source-btn{margin-top:1.5rem;padding:.65rem 1.5rem;background:transparent;border:1px dashed var(--border);border-radius:.75rem;color:var(--cyan);font-size:.875rem;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:.5rem;width:100%}
+.add-source-btn:hover{border-color:var(--cyan);background:rgba(14,165,233,.05)}
+.add-source-form{margin-top:1rem;background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:1.25rem;display:none;animation:fadeIn .3s}
+.add-source-form.show{display:block}
+.form-row{display:flex;gap:.75rem;margin-bottom:.75rem;flex-wrap:wrap}
+.form-input{flex:1;min-width:200px;background:var(--bg-primary);border:1px solid var(--border);border-radius:.5rem;padding:.55rem .85rem;color:var(--text-primary);font-size:.85rem;font-family:inherit}
+.form-input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow)}
+.btn{padding:.55rem 1.25rem;border-radius:.5rem;font-size:.85rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:inherit}
+.btn-primary{background:var(--cyan);color:#fff}.btn-primary:hover{background:var(--cyan-light);box-shadow:0 0 16px var(--cyan-glow)}
+.btn-ghost{background:transparent;color:var(--text-secondary);border:1px solid var(--border)}.btn-ghost:hover{border-color:var(--text-secondary)}
+
+/* Digest */
+.digest{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:2rem;max-width:800px;margin:0 auto}
+.digest-header{text-align:center;margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.digest-date{font-size:.85rem;color:var(--cyan);font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:.05em;margin-bottom:.25rem}
+.digest-title{font-size:1.5rem;font-weight:800;margin-bottom:.25rem}
+.digest-sub{font-size:.8rem;color:var(--text-muted);font-style:italic}
+.digest-score{display:inline-flex;align-items:center;gap:.5rem;margin-top:1rem;background:linear-gradient(135deg,rgba(14,165,233,.12),rgba(34,197,94,.08));border:1px solid rgba(14,165,233,.2);border-radius:.5rem;padding:.5rem 1.25rem;font-size:.85rem;font-weight:600}
+.digest-score .score-value{font-size:1.4rem;font-weight:800;color:var(--green);font-family:'JetBrains Mono',monospace}
+.digest-score .score-label{color:var(--text-secondary);font-size:.75rem;font-weight:500}
+.digest h3{font-size:1.1rem;font-weight:700;margin:1.75rem 0 1rem;color:var(--cyan-light);display:flex;align-items:center;gap:.5rem}
+.digest h3 i{font-size:.85rem}
+.key-point{display:flex;gap:.75rem;margin-bottom:.85rem;align-items:flex-start}
+.key-point .dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;margin-top:.55rem;flex-shrink:0}
+.key-point p{font-size:.9rem;color:var(--text-secondary);line-height:1.6}
+.trend-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:1rem;margin-bottom:1rem}
+.trend-card{background:var(--bg-primary);border:1px solid var(--border);border-radius:.5rem;padding:1rem;transition:border-color .2s}
+.trend-card:hover{border-color:var(--cyan)}
+.trend-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--cyan);margin-bottom:.4rem}
+.trend-title{font-size:.9rem;font-weight:600;margin-bottom:.3rem}
+.trend-desc{font-size:.8rem;color:var(--text-muted);line-height:1.5}
+.digest-link{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-bottom:1px solid rgba(51,65,85,.4)}
+.digest-link:last-child{border-bottom:none}
+.digest-link i{color:var(--cyan);font-size:.7rem}
+.digest-link a{color:var(--text-primary);text-decoration:none;font-size:.875rem;transition:color .2s}
+.digest-link a:hover{color:var(--cyan)}
+.digest-link .dl-source{font-size:.7rem;color:var(--text-muted);margin-left:auto;font-family:'JetBrains Mono',monospace}
+.digest-sources{margin-top:2rem;padding-top:1rem;border-top:1px solid var(--border);font-size:.75rem;color:var(--text-muted);text-align:center}
+
+/* Audio player */
+.audio-section{max-width:800px;margin:0 auto}
+.player-card{background:var(--bg-card);border:1px solid var(--border);border-radius:1rem;padding:2rem;margin-bottom:1.5rem}
+.player-title{text-align:center;font-size:1rem;font-weight:600;margin-bottom:.25rem}
+.player-sub{text-align:center;font-size:.8rem;color:var(--text-muted);margin-bottom:1.5rem}
+.waveform{display:flex;align-items:center;justify-content:center;gap:3px;height:64px;margin-bottom:1.5rem}
+.wave-bar{width:4px;border-radius:2px;background:var(--border);transition:background .2s}
+.playing .wave-bar{background:var(--cyan)}
+.playing .wave-bar.past{background:var(--cyan-light)}
+.play-row{display:flex;align-items:center;gap:1.25rem;margin-bottom:1rem}
+.play-btn{width:52px;height:52px;border-radius:50%;background:var(--cyan);color:#fff;border:none;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.play-btn:hover{background:var(--cyan-light);box-shadow:0 0 20px var(--cyan-glow);transform:scale(1.05)}
+.progress-wrap{flex:1}
+.progress-bar{width:100%;height:6px;background:var(--border);border-radius:3px;cursor:pointer;position:relative;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--cyan),var(--cyan-light));border-radius:3px;width:0%;transition:width .3s linear}
+.time-row{display:flex;justify-content:space-between;font-size:.7rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace;margin-top:.3rem}
+.controls-row{display:flex;justify-content:space-between;align-items:center}
+.speed-btns{display:flex;gap:.4rem}
+.speed-btn{padding:.3rem .65rem;border-radius:.35rem;font-size:.75rem;font-weight:600;background:var(--bg-primary);border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;font-family:'JetBrains Mono',monospace;transition:all .2s}
+.speed-btn.active{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.volume-wrap{display:flex;align-items:center;gap:.5rem}
+.volume-wrap i{color:var(--text-muted);font-size:.8rem}
+.volume-slider{-webkit-appearance:none;width:80px;height:4px;background:var(--border);border-radius:2px;outline:none}
+.volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;background:var(--cyan);border-radius:50%;cursor:pointer}
+
+/* Transcript */
+.transcript{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:1.5rem}
+.transcript-title{font-size:.9rem;font-weight:600;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+.transcript-title i{color:var(--cyan)}
+.transcript-p{padding:.75rem 1rem;border-radius:.5rem;margin-bottom:.5rem;font-size:.85rem;color:var(--text-secondary);line-height:1.7;transition:all .3s;border-left:2px solid transparent}
+.transcript-p.active{background:rgba(14,165,233,.08);color:var(--text-primary);border-left-color:var(--cyan)}
+.transcript-ts{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--cyan);margin-right:.5rem;font-weight:600}
+
+/* Email tab */
+.email-section{max-width:850px;margin:0 auto}
+.email-frame{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;overflow:hidden;margin-bottom:1.5rem}
+.email-toolbar{background:var(--bg-primary);padding:.75rem 1.25rem;display:flex;gap:.75rem;border-bottom:1px solid var(--border)}
+.email-dot{width:10px;height:10px;border-radius:50%;background:var(--border)}
+.email-dot:nth-child(1){background:#ef4444}.email-dot:nth-child(2){background:#eab308}.email-dot:nth-child(3){background:#22c55e}
+.email-fields{padding:1rem 1.25rem;border-bottom:1px solid var(--border);font-size:.8rem}
+.email-field{display:flex;gap:.75rem;padding:.25rem 0}
+.email-field-label{color:var(--text-muted);min-width:50px;font-weight:500}
+.email-field-value{color:var(--text-primary)}
+.email-body{padding:1.5rem;font-size:.85rem;line-height:1.7;color:var(--text-secondary)}
+.email-body .eb-header{text-align:center;padding:1.25rem;background:linear-gradient(135deg,rgba(14,165,233,.15),rgba(56,189,248,.08));border-radius:.5rem;margin-bottom:1.25rem}
+.email-body .eb-header h2{color:var(--cyan-light);font-size:1.1rem;margin-bottom:.15rem}
+.email-body .eb-header p{font-size:.75rem;color:var(--text-muted)}
+.eb-section{margin-bottom:1.25rem}
+.eb-section h4{color:var(--cyan);font-size:.85rem;font-weight:600;margin-bottom:.5rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+.eb-item{display:flex;gap:.5rem;margin-bottom:.35rem;align-items:flex-start}
+.eb-item .eb-bullet{color:var(--cyan);margin-top:2px}
+.eb-cta{display:inline-block;background:var(--cyan);color:var(--bg-primary);padding:.5rem 1.5rem;border-radius:.5rem;font-weight:600;font-size:.8rem;text-decoration:none;margin-top:.5rem}
+.eb-footer{text-align:center;font-size:.7rem;color:var(--text-muted);margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+.eb-unsub{margin-top:.75rem;font-size:.65rem;color:var(--text-muted);text-align:center}
+.eb-unsub a{color:var(--text-muted);text-decoration:underline;cursor:pointer}
+.eb-unsub a:hover{color:var(--cyan)}
+
+/* Config panel */
+.config-panel{background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem;padding:1.5rem}
+.config-title{font-size:1rem;font-weight:600;margin-bottom:1.25rem;display:flex;align-items:center;gap:.5rem}
+.config-title i{color:var(--cyan)}
+.config-group{margin-bottom:1.25rem}
+.config-label{font-size:.8rem;font-weight:600;color:var(--text-secondary);margin-bottom:.5rem}
+.radio-group{display:flex;gap:.5rem;flex-wrap:wrap}
+.radio-opt{padding:.4rem .85rem;border-radius:.4rem;font-size:.8rem;border:1px solid var(--border);color:var(--text-secondary);cursor:pointer;transition:all .2s;user-select:none}
+.radio-opt:hover{border-color:var(--cyan);color:var(--cyan)}
+.radio-opt.active{background:var(--cyan);color:#fff;border-color:var(--cyan)}
+.config-row{display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end}
+.config-select,.config-time{background:var(--bg-primary);border:1px solid var(--border);border-radius:.5rem;padding:.5rem .75rem;color:var(--text-primary);font-size:.85rem;font-family:inherit}
+.config-select:focus,.config-time:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow)}
+.save-btn{margin-top:1rem;position:relative;overflow:hidden}
+.save-btn.saved{background:var(--green);border-color:var(--green)}
+.save-btn.saved::after{content:'Enregistre !'}
+
+/* Sources active counter */
+.sources-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.25rem}
+.sources-header h2{font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:.5rem}
+.sources-header h2 i{color:var(--cyan);font-size:.95rem}
+.sources-counter{font-size:.8rem;font-weight:600;padding:.35rem .85rem;border-radius:9999px;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.sources-counter.warning{background:rgba(234,179,8,.12);color:var(--yellow);border-color:rgba(234,179,8,.25)}
+.source-card.inactive{opacity:.5;border-color:var(--border)}
+.form-select{flex:1;min-width:160px;background:var(--bg-primary);border:1px solid var(--border);border-radius:.5rem;padding:.55rem .85rem;color:var(--text-primary);font-size:.85rem;font-family:inherit;cursor:pointer}
+.form-select:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow)}
+
+/* Email send section */
+.email-actions{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1.25rem;padding:1rem;background:var(--bg-card);border:1px solid var(--border);border-radius:.75rem}
+.email-actions .form-input{min-width:240px}
+.email-send-btn{padding:.6rem 1.5rem;border-radius:.5rem;font-size:.875rem;font-weight:600;cursor:pointer;border:none;transition:all .2s;font-family:inherit;background:var(--green);color:#fff;display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
+.email-send-btn:hover{box-shadow:0 0 16px rgba(34,197,94,.3);filter:brightness(1.1)}
+.email-send-btn:disabled{opacity:.5;cursor:not-allowed}
+.email-send-btn.sending{background:var(--cyan)}
+.email-send-btn.success{background:var(--green)}
+.email-send-btn.error{background:var(--red)}
+.email-status{font-size:.8rem;margin-top:.5rem;padding:.5rem .85rem;border-radius:.5rem;display:none}
+.email-status.show{display:block}
+.email-status.success{background:rgba(34,197,94,.1);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.email-status.error{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+
+/* Responsive */
+@media(max-width:768px){
+  .header{padding:.75rem 1rem}
+  .tabs{padding:.5rem 1rem 0}
+  .main{padding:1rem}
+  .sources-grid{grid-template-columns:1fr}
+  .trend-cards{grid-template-columns:1fr}
+  .play-row{flex-wrap:wrap}
+  .controls-row{flex-wrap:wrap;gap:.75rem}
+  .email-actions{flex-direction:column}
+  .email-actions .form-input{width:100%}
+  .sources-header{flex-direction:column;gap:.75rem;align-items:flex-start}
+  .stats-bar{padding:.4rem 1rem;gap:.75rem}
+  .article-thumb{width:70px}
+  .welcome-banner{flex-direction:column;text-align:center}
+}
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <i class="fa-solid fa-bolt logo-icon"></i>
+    <span>VeilleFlash</span>
+    <span class="header-badge">BETA</span>
+  </div>
+  <div style="font-size:.75rem;color:var(--text-muted);font-family:'JetBrains Mono',monospace">v2.0.0 &middot; <script>document.write(new Date().toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'}))</script></div>
+</header>
+
+<!-- Stats bar -->
+<div class="stats-bar" id="statsBar">
+  <div class="stat-item"><i class="fa-solid fa-newspaper"></i> <span class="stat-value" id="statArticles">0</span> articles</div>
+  <span class="stat-sep">|</span>
+  <div class="stat-item"><i class="fa-solid fa-sync"></i> Derniere sync : <span class="stat-value">--:--</span></div>
+  <span class="stat-sep">|</span>
+  <div class="stat-item"><i class="fa-solid fa-circle" style="color:var(--green);font-size:.5rem"></i> <span style="color:var(--green)">Systeme operationnel</span></div>
+</div>
+
+<!-- Tabs -->
+<nav class="tabs" id="tabs">
+  <div class="tab active" data-tab="articles"><i class="fa-solid fa-newspaper"></i>Articles</div>
+  <div class="tab" data-tab="digest"><i class="fa-solid fa-brain"></i>Digest IA</div>
+  <div class="tab" data-tab="audio"><i class="fa-solid fa-headphones"></i>Audio</div>
+  <div class="tab" data-tab="email"><i class="fa-solid fa-envelope"></i>Email</div>
+</nav>
+
+<main class="main">
+
+<!-- ==================== TAB 1: ARTICLES ==================== -->
+<section class="panel active" id="panel-articles">
+
+  <!-- Welcome banner -->
+  <div class="welcome-banner" id="welcomeBanner">
+    <div style="font-size:1.5rem">&#128075;</div>
+    <div class="welcome-text">Bonjour <strong>Nico</strong> &mdash; <span class="welcome-badge"><i class="fa-solid fa-arrow-up" style="font-size:.55rem;margin-right:.2rem"></i>3 nouveaux</span> articles depuis votre derniere visite</div>
+    <button class="dismiss-btn" onclick="this.parentElement.style.display='none'" title="Fermer">&times;</button>
+  </div>
+
+  <div class="filter-bar">
+    <div class="search-wrap">
+      <i class="fa-solid fa-search"></i>
+      <input class="search-box" id="searchInput" type="text" placeholder="Rechercher un article...">
+    </div>
+    <div class="cat-pills" id="catPills">
+      <div class="pill active" data-cat="all">Tous <span class="pill-count" id="count-all">10</span></div>
+      <div class="pill" data-cat="IA">IA <span class="pill-count" id="count-IA">3</span></div>
+      <div class="pill" data-cat="Tech">Tech <span class="pill-count" id="count-Tech">1</span></div>
+      <div class="pill" data-cat="Business">Business <span class="pill-count" id="count-Business">2</span></div>
+      <div class="pill" data-cat="Science">Science <span class="pill-count" id="count-Science">2</span></div>
+      <div class="pill" data-cat="Startups">Startups <span class="pill-count" id="count-Startups">2</span></div>
+    </div>
+  </div>
+  <div class="articles-grid" id="articlesGrid"></div>
+</section>
+
+
+<!-- ==================== TAB 3: DIGEST ==================== -->
+<section class="panel" id="panel-digest">
+  <div class="digest">
+    <div class="digest-header">
+      <div class="digest-date">17 MARS 2026</div>
+      <div class="digest-title">Digest quotidien VeilleFlash</div>
+      <div class="digest-sub">Genere par VeilleFlash IA &middot; 10 sources analysees &middot; 47 articles traites</div>
+      <div class="digest-score">
+        <div>
+          <div class="score-value">87%</div>
+          <div class="score-label">Score de pertinence</div>
+        </div>
+        <div style="font-size:.75rem;color:var(--text-secondary);max-width:220px;line-height:1.4;text-align:left">Calculé sur la base de vos centres d'intérêt et l'impact des actualités</div>
+      </div>
+    </div>
+
+    <h3><i class="fa-solid fa-key"></i> Points cles du jour</h3>
+    <div class="key-point"><div class="dot"></div><p><strong>GPT-5 annonce :</strong> OpenAI devoile son nouveau modele de raisonnement avance, capable de resoudre des problemes mathematiques de niveau recherche avec un taux de reussite de 92%.</p></div>
+    <div class="key-point"><div class="dot"></div><p><strong>AI Act entre en vigueur :</strong> L'Union europeenne finalise les derniers ajustements reglementaires. Les entreprises ont 6 mois pour se conformer aux nouvelles obligations de transparence.</p></div>
+    <div class="key-point"><div class="dot"></div><p><strong>Mistral leve 800M$ :</strong> La licorne francaise boucle un tour de table massif pour accelerer le deploiement de ses modeles open-source en entreprise.</p></div>
+    <div class="key-point"><div class="dot"></div><p><strong>Percee en robotique :</strong> DeepMind presente un systeme de controle moteur generaliste permettant aux robots humanoïdes d'apprendre de nouvelles taches en quelques minutes.</p></div>
+    <div class="key-point"><div class="dot"></div><p><strong>IA et sante :</strong> Un consortium europeen annonce des resultats prometteurs pour le depistage precoce du cancer du pancreas via analyse d'imagerie medicale par IA.</p></div>
+
+    <h3><i class="fa-solid fa-chart-line"></i> Tendances de la semaine</h3>
+    <div class="trend-cards">
+      <div class="trend-card">
+        <div class="trend-label">Tendance #1</div>
+        <div class="trend-title">Agents autonomes</div>
+        <div class="trend-desc">Multiplication des frameworks d'agents IA capables d'executer des taches complexes de bout en bout sans intervention humaine.</div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-label">Tendance #2</div>
+        <div class="trend-title">IA souveraine</div>
+        <div class="trend-desc">Les gouvernements europeens investissent massivement dans des infrastructures IA nationales pour reduire la dependance aux GAFAM.</div>
+      </div>
+      <div class="trend-card">
+        <div class="trend-label">Tendance #3</div>
+        <div class="trend-title">Multimodalite native</div>
+        <div class="trend-desc">Les nouveaux modeles integrent nativement texte, image, audio et video, ouvrant la voie a des applications plus riches.</div>
+      </div>
+    </div>
+
+    <h3><i class="fa-solid fa-star"></i> Articles recommandes</h3>
+    <div class="digest-link"><i class="fa-solid fa-arrow-right"></i><a href="#">GPT-5 : OpenAI repousse les limites du raisonnement</a><span class="dl-source">TechCrunch</span></div>
+    <div class="digest-link"><i class="fa-solid fa-arrow-right"></i><a href="#">L'UE finalise l'AI Act : ce qui change pour les entreprises</a><span class="dl-source">Le Monde</span></div>
+    <div class="digest-link"><i class="fa-solid fa-arrow-right"></i><a href="#">Mistral leve 800 millions pour conquérir l'entreprise</a><span class="dl-source">Les Echos</span></div>
+
+    <div class="digest-sources">
+      Sources : TechCrunch, MIT Technology Review, Le Monde, Les Echos, Wired, The Verge &middot; Analyse par Claude Sonnet 4.5
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 4: AUDIO ==================== -->
+<section class="panel" id="panel-audio">
+  <div class="audio-section">
+
+    <!-- Generate button (shown before audio is generated) -->
+    <div id="generateAudioSection" style="text-align:center;margin-bottom:1.5rem">
+      <button class="btn btn-primary" id="generateAudioBtn" style="padding:.75rem 2rem;font-size:1rem;gap:.6rem;display:inline-flex;align-items:center">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> Generer l'audio
+      </button>
+      <div id="generateStatus" style="margin-top:.75rem;font-size:.85rem;color:var(--text-muted);display:none"></div>
+    </div>
+
+    <div class="player-card" id="playerCard">
+      <div class="player-title">Synthese audio du 17 mars 2026</div>
+      <div class="player-sub" id="playerSub">Cliquez sur "Generer l'audio" pour creer la synthese vocale via ElevenLabs</div>
+
+      <div class="waveform" id="waveform"></div>
+
+      <div class="play-row">
+        <button class="play-btn" id="playBtn" disabled style="opacity:.4;cursor:not-allowed"><i class="fa-solid fa-play"></i></button>
+        <div class="progress-wrap">
+          <div class="progress-bar" id="progressBar">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <div class="time-row">
+            <span id="currentTime">0:00</span>
+            <span id="totalTime">--:--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="speed-btns">
+          <button class="speed-btn" data-speed="1">1x</button>
+          <button class="speed-btn active" data-speed="1.5">1.5x</button>
+          <button class="speed-btn" data-speed="2">2x</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem">
+          <div class="volume-wrap">
+            <i class="fa-solid fa-volume-high"></i>
+            <input class="volume-slider" id="volumeSlider" type="range" min="0" max="100" value="75">
+          </div>
+          <button class="btn btn-ghost" id="downloadBtn" style="display:none;padding:.35rem .75rem;font-size:.75rem;gap:.4rem;align-items:center">
+            <i class="fa-solid fa-download"></i> Telecharger MP3
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="transcript">
+      <div class="transcript-title"><i class="fa-solid fa-closed-captioning"></i> Transcription</div>
+      <div class="transcript-p active" data-start="0" data-end="105">
+        <span class="transcript-ts">[00:00]</span>
+        Bonjour et bienvenue dans votre synthese VeilleFlash du 17 mars 2026. Aujourd'hui, une journee riche en annonces dans le monde de l'intelligence artificielle. OpenAI a officiellement presente GPT-5, son nouveau modele phare qui promet de revolutionner le raisonnement automatise. Les premiers benchmarks montrent des performances impressionnantes, notamment en mathematiques et en programmation.
+      </div>
+      <div class="transcript-p" data-start="105" data-end="202">
+        <span class="transcript-ts">[01:45]</span>
+        Cote reglementation, l'Union europeenne a franchi une etape decisive avec la finalisation de l'AI Act. Les entreprises disposent desormais de six mois pour se mettre en conformite. Les principales obligations concernent la transparence des systemes d'IA a haut risque et la mise en place de mecanismes de supervision humaine. Un defi de taille pour de nombreuses organisations.
+      </div>
+      <div class="transcript-p" data-start="202" data-end="310">
+        <span class="transcript-ts">[03:22]</span>
+        Du cote des startups francaises, Mistral AI continue sa trajectoire fulgurante avec une levee de fonds de 800 millions de dollars. L'entreprise compte utiliser ces fonds pour accelerer le deploiement de ses modeles open-source aupres des grandes entreprises europeennes, se positionnant comme une alternative credible aux geants americains.
+      </div>
+      <div class="transcript-p" data-start="310" data-end="400">
+        <span class="transcript-ts">[05:10]</span>
+        En robotique, DeepMind a devoile un systeme de controle moteur generaliste qui pourrait transformer l'industrie manufacturiere. Ce systeme permet aux robots humanoïdes d'apprendre de nouvelles taches en observant simplement un operateur humain pendant quelques minutes, eliminant le besoin de programmation complexe.
+      </div>
+      <div class="transcript-p" data-start="400" data-end="495">
+        <span class="transcript-ts">[06:40]</span>
+        Enfin, une avancee majeure en sante : un consortium europeen a publie des resultats prometteurs sur l'utilisation de l'IA pour le depistage precoce du cancer du pancreas. Le systeme atteint une sensibilite de 94%, bien superieure aux methodes conventionnelles. C'est tout pour aujourd'hui, retrouvez l'ensemble des articles dans votre digest. A demain sur VeilleFlash !
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== TAB 5: EMAIL ==================== -->
+<section class="panel" id="panel-email">
+  <div class="email-section">
+
+    <!-- Email send actions -->
+    <div class="email-actions">
+      <div style="display:flex;align-items:center;gap:.5rem;flex:1;min-width:240px">
+        <label style="font-size:.8rem;font-weight:600;color:var(--text-secondary);white-space:nowrap">Destinataire :</label>
+        <input class="form-input" id="emailTo" type="email" value="nicoguyon@gmail.com" placeholder="votre@email.com" style="flex:1">
+      </div>
+      <button class="email-send-btn" id="sendEmailBtn">
+        <i class="fa-solid fa-paper-plane"></i> Envoyer maintenant
+      </button>
+    </div>
+    <div style="font-size:.7rem;color:var(--text-muted);margin-top:-.75rem;margin-bottom:1rem;padding:0 1rem">
+      <i class="fa-solid fa-paperclip" style="margin-right:.3rem"></i> La synthese audio sera generee et jointe automatiquement au format MP3
+    </div>
+    <div class="email-status" id="emailStatus"></div>
+
+    <div class="email-frame">
+      <div class="email-toolbar">
+        <div class="email-dot"></div><div class="email-dot"></div><div class="email-dot"></div>
+      </div>
+      <div class="email-fields">
+        <div class="email-field"><span class="email-field-label">De :</span><span class="email-field-value">VeilleFlash &lt;onboarding@resend.dev&gt;</span></div>
+        <div class="email-field"><span class="email-field-label">A :</span><span class="email-field-value" id="emailToPreview">nico@example.com</span></div>
+        <div class="email-field"><span class="email-field-label">Objet :</span><span class="email-field-value">&#128269; VeilleFlash - Digest du 17 mars 2026</span></div>
+      </div>
+      <div class="email-body">
+        <div class="eb-header">
+          <h2><i class="fa-solid fa-bolt"></i> VeilleFlash</h2>
+          <p>Votre veille IA quotidienne &middot; 17 mars 2026</p>
+        </div>
+
+        <div class="eb-section">
+          <h4><i class="fa-solid fa-fire"></i> A la une</h4>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span><strong>GPT-5 devoile par OpenAI</strong> : performances record en raisonnement, code et mathematiques. Un bond generationnel confirme par les premiers utilisateurs beta.</span></div>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span><strong>AI Act finalise</strong> : 6 mois pour la mise en conformite. Les entreprises utilisant des IA a haut risque doivent agir maintenant.</span></div>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span><strong>Mistral AI leve 800M$</strong> : la licorne francaise accelere sur le marche entreprise avec ses modeles open-source.</span></div>
+        </div>
+
+        <div class="eb-section">
+          <h4><i class="fa-solid fa-lightbulb"></i> Ce qu'il faut retenir</h4>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span>DeepMind revolutionne la robotique avec un systeme d'apprentissage par observation en temps reel.</span></div>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span>L'IA atteint 94% de sensibilite dans le depistage precoce du cancer du pancreas.</span></div>
+          <div class="eb-item"><span class="eb-bullet"><i class="fa-solid fa-chevron-right"></i></span><span>Les investissements europeens dans l'IA souveraine depassent 2 milliards d'euros au T1 2026.</span></div>
+        </div>
+
+        <div class="eb-section">
+          <h4><i class="fa-solid fa-headphones"></i> Version audio</h4>
+          <p>Ecoutez la synthese de 8 minutes generee automatiquement dans votre tableau de bord VeilleFlash.</p>
+          <a href="#" class="eb-cta"><i class="fa-solid fa-play"></i> Ecouter la synthese</a>
+        </div>
+
+        <div class="eb-footer">
+          VeilleFlash &middot; Veille IA automatisee<br>
+          <a href="#" style="color:var(--cyan);text-decoration:none">Gerer mes preferences</a> &middot; <a href="#" style="color:var(--cyan);text-decoration:none">Se desabonner</a>
+        </div>
+        <div class="eb-unsub">
+          Vous recevez cet email car vous etes inscrit(e) a VeilleFlash.<br>
+          <a href="#">Se desinscrire</a> &middot; <a href="#">Modifier la frequence</a> &middot; <a href="#">Politique de confidentialite</a><br>
+          VeilleFlash SAS &middot; 42 rue de l'Innovation, 75001 Paris, France
+        </div>
+      </div>
+    </div>
+
+    <!-- Config panel -->
+    <div class="config-panel">
+      <div class="config-title"><i class="fa-solid fa-gear"></i> Configuration des envois</div>
+
+      <div class="config-group">
+        <div class="config-label">Frequence</div>
+        <div class="radio-group" id="freqGroup">
+          <div class="radio-opt" data-val="daily">Quotidienne</div>
+          <div class="radio-opt active" data-val="biweekly">2x / semaine</div>
+          <div class="radio-opt" data-val="weekly">Hebdomadaire</div>
+          <div class="radio-opt" data-val="monthly">Mensuelle</div>
+        </div>
+      </div>
+
+      <div class="config-row" id="dayPickerRow">
+        <div class="config-group" id="dayGroup1">
+          <div class="config-label">Jour d'envoi</div>
+          <select class="config-select" id="daySelect1">
+            <option>Lundi</option><option>Mardi</option><option selected>Mercredi</option><option>Jeudi</option><option>Vendredi</option><option>Samedi</option><option>Dimanche</option>
+          </select>
+        </div>
+        <div class="config-group" id="dayGroup2">
+          <div class="config-label">2e jour</div>
+          <select class="config-select" id="daySelect2">
+            <option>Lundi</option><option>Mardi</option><option>Mercredi</option><option>Jeudi</option><option>Vendredi</option><option selected>Samedi</option><option>Dimanche</option>
+          </select>
+        </div>
+        <div class="config-group">
+          <div class="config-label">Heure</div>
+          <input class="config-time" type="time" value="08:00">
+        </div>
+      </div>
+
+      <button class="btn btn-primary save-btn" id="saveBtn"><i class="fa-solid fa-check"></i> Enregistrer</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"><i class="fa-solid fa-check-circle"></i> <span id="toastText"></span></div>
+
+<script>
+// ==================== DATA ====================
+let articles = [];
+let digestData = null;
+let transcriptText = '';
+let emailHtmlContent = '';
+let newsLoaded = false;
+
+
+// ==================== TOAST ====================
+function showToast(text) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastText').textContent = text;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+// ==================== TABS ====================
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ==================== ARTICLES ====================
+const catIcons = {IA:'fa-robot',Tech:'fa-microchip',Business:'fa-briefcase',Science:'fa-flask',Startups:'fa-rocket'};
+
+function updateCategoryCounts() {
+  const counts = {all:0, IA:0, Tech:0, Business:0, Science:0, Startups:0};
+  articles.forEach(a => {
+    counts.all++;
+    if (counts[a.cat] !== undefined) counts[a.cat]++;
+  });
+  Object.keys(counts).forEach(k => {
+    const el = document.getElementById('count-' + k);
+    if (el) el.textContent = counts[k];
+  });
+  document.getElementById('statArticles').textContent = counts.all;
+}
+
+function renderArticles(filter = 'all', search = '', animate = false) {
+  const grid = document.getElementById('articlesGrid');
+  const s = search.toLowerCase();
+  const filtered = articles.filter(a => {
+    const catOk = filter === 'all' || a.cat === filter;
+    const searchOk = !s || a.title.toLowerCase().includes(s) || a.excerpt.toLowerCase().includes(s) || a.source.toLowerCase().includes(s);
+    return catOk && searchOk;
+  });
+
+  const animClass = animate ? ' fade-in' : '';
+
+  grid.innerHTML = filtered.length ? filtered.map(a => `
+    <div class="article-card${animClass}" data-cat="${a.cat}">
+      <div class="article-thumb" data-cat="${a.cat}">
+        <i class="fa-solid ${a.icon || catIcons[a.cat] || 'fa-newspaper'}"></i>
+      </div>
+      <div class="article-body">
+        <div class="article-header">
+          <div class="article-title">${a.title}</div>
+          <span class="relevance ${a.relevance}">${a.relevance.charAt(0).toUpperCase()+a.relevance.slice(1)}</span>
+        </div>
+        <div class="article-meta">
+          <span class="article-source"><span class="source-favicon" style="background:${a.sourceColor}">${a.source.charAt(0)}</span>${a.source}</span>
+          <span class="article-date"><i class="fa-regular fa-clock" style="margin-right:4px;font-size:.65rem"></i>${a.relTime}</span>
+          <span class="article-author"><i class="fa-solid fa-pen-nib" style="margin-right:3px;font-size:.55rem"></i>${a.author}</span>
+          <span class="cat-badge" data-cat="${a.cat}">${a.cat}</span>
+          <span class="article-reading-time"><i class="fa-solid fa-book-open"></i>${a.readMin} min</span>
+        </div>
+        <div class="article-excerpt">${a.excerpt}</div>
+        <div class="article-footer">
+          <span style="font-size:.7rem;color:var(--text-muted)">${a.date}</span>
+          <button class="share-btn" onclick="event.stopPropagation();shareArticle('${a.title.replace(/'/g,"\\'")}')"><i class="fa-solid fa-share-nodes"></i> Partager</button>
+        </div>
+      </div>
+    </div>
+  `).join('') : '<div style="text-align:center;padding:3rem;color:var(--text-muted)"><i class="fa-solid fa-filter-circle-xmark" style="font-size:2rem;margin-bottom:1rem;display:block;color:var(--text-muted)"></i>Aucun article ne correspond aux sources actives et filtres selectionnes.</div>';
+
+  updateCategoryCounts();
+}
+
+function shareArticle(title) {
+  navigator.clipboard.writeText(title + ' — VeilleFlash').then(() => {
+    showToast('Lien copie dans le presse-papier !');
+  }).catch(() => {
+    showToast('Lien copie !');
+  });
+}
+
+let activeCat = 'all';
+document.querySelectorAll('#catPills .pill').forEach(pill => {
+  pill.addEventListener('click', () => {
+    document.querySelectorAll('#catPills .pill').forEach(p => p.classList.remove('active'));
+    pill.classList.add('active');
+    activeCat = pill.dataset.cat;
+    renderArticles(activeCat, document.getElementById('searchInput').value, true);
+  });
+});
+document.getElementById('searchInput').addEventListener('input', e => {
+  renderArticles(activeCat, e.target.value, true);
+});
+renderArticles();
+
+
+// ==================== AUDIO PLAYER (via server proxy) ====================
+
+let audioElement = new Audio();
+let audioBlobUrl = null;
+let isPlaying = false;
+let audioReady = false;
+let animFrameId = null;
+
+// Generate waveform bars with more dynamic varying heights
+const waveform = document.getElementById('waveform');
+const barCount = 60;
+const barHeights = [];
+for (let i = 0; i < barCount; i++) {
+  // Create more interesting wave pattern: peaks in center, valleys at edges
+  const centerDist = Math.abs(i - barCount/2) / (barCount/2);
+  const base = 14 + (1 - centerDist) * 30;
+  const variation = Math.sin(i * 0.7) * 12 + Math.cos(i * 1.3) * 8;
+  const h = Math.max(8, base + variation + Math.random() * 14);
+  barHeights.push(h);
+  const bar = document.createElement('div');
+  bar.className = 'wave-bar';
+  bar.style.height = h + 'px';
+  waveform.appendChild(bar);
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+
+function updatePlayerFromAudio() {
+  if (!audioReady) return;
+  const duration = audioElement.duration || 1;
+  const current = audioElement.currentTime || 0;
+  const pct = (current / duration) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('currentTime').textContent = formatTime(current);
+
+  // Highlight transcript
+  const scriptTime = (current / duration) * 495;
+  document.querySelectorAll('.transcript-p').forEach(p => {
+    const start = +p.dataset.start;
+    const end = +p.dataset.end;
+    p.classList.toggle('active', scriptTime >= start && scriptTime < end);
+  });
+
+  // Waveform past bars
+  const bars = waveform.querySelectorAll('.wave-bar');
+  const currentBar = Math.floor((current / duration) * barCount);
+  bars.forEach((b, i) => {
+    b.classList.toggle('past', i <= currentBar);
+  });
+}
+
+function animateWave() {
+  if (!isPlaying) return;
+  const bars = waveform.querySelectorAll('.wave-bar');
+  const t = Date.now();
+  bars.forEach((bar, i) => {
+    const base = barHeights[i];
+    // More dynamic: multiple sine waves with different frequencies
+    const v1 = Math.sin(t / 180 + i * 0.4) * 6;
+    const v2 = Math.sin(t / 300 + i * 0.8) * 4;
+    const v3 = Math.cos(t / 150 + i * 0.2) * 3;
+    bar.style.height = Math.max(6, base + v1 + v2 + v3) + 'px';
+  });
+  updatePlayerFromAudio();
+  animFrameId = requestAnimationFrame(animateWave);
+}
+
+function startPlay() {
+  if (!audioReady) return;
+  audioElement.play();
+  isPlaying = true;
+  document.getElementById('playBtn').innerHTML = '<i class="fa-solid fa-pause"></i>';
+  document.getElementById('playerCard').classList.add('playing');
+  animateWave();
+}
+
+function stopPlay() {
+  audioElement.pause();
+  isPlaying = false;
+  if (animFrameId) cancelAnimationFrame(animFrameId);
+  document.getElementById('playBtn').innerHTML = '<i class="fa-solid fa-play"></i>';
+  document.getElementById('playerCard').classList.remove('playing');
+  waveform.querySelectorAll('.wave-bar').forEach((bar, i) => {
+    bar.style.height = barHeights[i] + 'px';
+  });
+  updatePlayerFromAudio();
+}
+
+// Audio ended event
+audioElement.addEventListener('ended', () => {
+  stopPlay();
+});
+
+// Play/Pause button
+document.getElementById('playBtn').addEventListener('click', () => {
+  if (!audioReady) return;
+  if (isPlaying) stopPlay(); else startPlay();
+});
+
+// Progress bar seek
+document.getElementById('progressBar').addEventListener('click', e => {
+  if (!audioReady) return;
+  const rect = e.currentTarget.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  audioElement.currentTime = pct * audioElement.duration;
+  updatePlayerFromAudio();
+});
+
+// Speed buttons
+document.querySelectorAll('.speed-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    audioElement.playbackRate = parseFloat(btn.dataset.speed);
+  });
+});
+// Set initial speed
+audioElement.playbackRate = 1.5;
+
+// Volume slider
+document.getElementById('volumeSlider').addEventListener('input', e => {
+  audioElement.volume = e.target.value / 100;
+});
+audioElement.volume = 0.75;
+
+// ==================== GENERATE AUDIO (via server proxy) ====================
+function getTranscriptText() {
+  const paragraphs = document.querySelectorAll('.transcript-p');
+  let text = '';
+  paragraphs.forEach(p => {
+    const clone = p.cloneNode(true);
+    const ts = clone.querySelector('.transcript-ts');
+    if (ts) ts.remove();
+    text += clone.textContent.trim() + '\n\n';
+  });
+  return text.trim() || transcriptText;
+}
+
+document.getElementById('generateAudioBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('generateAudioBtn');
+  const status = document.getElementById('generateStatus');
+
+  btn.disabled = true;
+  btn.style.opacity = '0.5';
+  btn.style.cursor = 'not-allowed';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generation en cours...';
+  status.style.display = 'block';
+  status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="color:var(--cyan);margin-right:.4rem"></i> Generation audio en cours... ~10s';
+
+  const text = getTranscriptText();
+
+  try {
+    const response = await fetch('/api/tts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+
+    if (!response.ok) {
+      const errData = await response.json().catch(() => ({ error: 'Unknown error' }));
+      throw new Error(`Audio generation error: ${errData.error || response.status}`);
+    }
+
+    const audioBlob = await response.blob();
+    audioBlobUrl = URL.createObjectURL(audioBlob);
+    audioElement.src = audioBlobUrl;
+
+    // Wait for metadata to load
+    await new Promise((resolve, reject) => {
+      audioElement.addEventListener('loadedmetadata', resolve, { once: true });
+      audioElement.addEventListener('error', reject, { once: true });
+    });
+
+    // Audio is ready
+    audioReady = true;
+    const duration = audioElement.duration;
+
+    // Update UI
+    document.getElementById('totalTime').textContent = formatTime(duration);
+    document.getElementById('playerSub').textContent = `Duree : ${formatTime(duration)} · Genere par ElevenLabs`;
+
+    // Enable play button
+    const playBtn = document.getElementById('playBtn');
+    playBtn.disabled = false;
+    playBtn.style.opacity = '1';
+    playBtn.style.cursor = 'pointer';
+
+    // Show download button
+    const dlBtn = document.getElementById('downloadBtn');
+    dlBtn.style.display = 'inline-flex';
+    dlBtn.addEventListener('click', () => {
+      const a = document.createElement('a');
+      a.href = audioBlobUrl;
+      a.download = 'veilleflash-synthese-17-mars-2026.mp3';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // Hide generate button, show success
+    btn.style.display = 'none';
+    status.innerHTML = '<i class="fa-solid fa-circle-check" style="color:var(--green);margin-right:.4rem"></i> Audio genere avec succes ! Cliquez sur play pour ecouter.';
+
+    updatePlayerFromAudio();
+
+  } catch (err) {
+    console.error('ElevenLabs TTS error:', err);
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    btn.style.cursor = 'pointer';
+    btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Reessayer';
+    status.innerHTML = `<span style="color:var(--red)"><i class="fa-solid fa-circle-xmark" style="margin-right:.4rem"></i> Erreur : ${err.message}</span>`;
+  }
+});
+
+// ==================== EMAIL CONFIG ====================
+document.querySelectorAll('#freqGroup .radio-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('#freqGroup .radio-opt').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+    // Show/hide 2nd day picker
+    const isBiweekly = opt.dataset.val === 'biweekly';
+    document.getElementById('dayGroup2').style.display = isBiweekly ? 'block' : 'none';
+    document.getElementById('dayGroup1').querySelector('.config-label').textContent = isBiweekly ? '1er jour' : "Jour d'envoi";
+  });
+});
+// Init: show 2nd day if biweekly is default
+if (document.querySelector('#freqGroup .radio-opt.active')?.dataset.val === 'biweekly') {
+  document.getElementById('dayGroup2').style.display = 'block';
+  document.getElementById('dayGroup1').querySelector('.config-label').textContent = '1er jour';
+}
+
+// Sync email recipient with preview
+document.getElementById('emailTo').addEventListener('input', e => {
+  document.getElementById('emailToPreview').textContent = e.target.value || 'nico@example.com';
+});
+
+document.getElementById('saveBtn').addEventListener('click', async function() {
+  const btn = this;
+  const email = document.getElementById('emailTo').value.trim();
+  const frequency = document.querySelector('#freqGroup .radio-opt.active')?.dataset.val || 'daily';
+  const day = document.getElementById('daySelect1')?.value || 'Lundi';
+  const day2 = document.getElementById('daySelect2')?.value || 'Samedi';
+  const time = document.querySelector('.config-time')?.value || '08:00';
+
+  if (!email || !email.includes('@')) {
+    showToast('Veuillez renseigner un email dans l\'onglet Email');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enregistrement...';
+
+  try {
+    const res = await fetch('/api/schedule', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, frequency, day, day2, time })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Erreur');
+
+    btn.classList.add('saved');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Programme !';
+    const freqLabel = {daily:'Quotidien',biweekly:'2x/sem',weekly:'Hebdo',monthly:'Mensuel'}[frequency] || frequency;
+    const dayInfo = frequency === 'biweekly' ? `${day} & ${day2}` : day;
+    showToast(`${freqLabel} (${dayInfo}) a ${time} → ${email}`);
+
+    // Update schedule status
+    updateScheduleStatus(data.config);
+
+  } catch (err) {
+    showToast('Erreur : ' + err.message);
+  }
+
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.classList.remove('saved');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Enregistrer';
+  }, 3000);
+});
+
+// Show active schedule status
+function updateScheduleStatus(config) {
+  let statusEl = document.getElementById('scheduleStatus');
+  if (!statusEl) {
+    statusEl = document.createElement('div');
+    statusEl.id = 'scheduleStatus';
+    statusEl.style.cssText = 'margin-top:1rem;padding:.75rem 1rem;background:rgba(22,163,74,.08);border:1px solid rgba(22,163,74,.2);border-radius:.5rem;font-size:.8rem;color:var(--green);display:flex;align-items:center;gap:.5rem';
+    document.getElementById('saveBtn').parentElement.appendChild(statusEl);
+  }
+  if (config) {
+    const freqLabel = {daily:'Quotidien',biweekly:'2x / semaine',weekly:'Hebdomadaire',monthly:'Mensuel'}[config.frequency] || config.frequency;
+    const dayInfo = config.frequency === 'biweekly' && config.day2 ? `${config.day} & ${config.day2}` : config.day;
+    statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> <strong>Actif</strong> — ${freqLabel}, ${dayInfo} a ${config.time} → ${config.email}`;
+    statusEl.style.display = 'flex';
+  } else {
+    statusEl.style.display = 'none';
+  }
+}
+
+// Load schedule on startup
+fetch('/api/schedule').then(r => r.json()).then(data => {
+  if (data.active && data.config) {
+    updateScheduleStatus(data.config);
+    // Pre-fill form with saved config
+    const c = data.config;
+    if (c.email) document.getElementById('emailTo').value = c.email;
+    if (c.day) document.getElementById('daySelect1').value = c.day;
+    if (c.day2) document.getElementById('daySelect2').value = c.day2;
+    if (c.time) document.querySelector('.config-time').value = c.time;
+    if (c.frequency) {
+      document.querySelectorAll('#freqGroup .radio-opt').forEach(o => {
+        o.classList.toggle('active', o.dataset.val === c.frequency);
+      });
+      const isBi = c.frequency === 'biweekly';
+      document.getElementById('dayGroup2').style.display = isBi ? 'block' : 'none';
+      document.getElementById('dayGroup1').querySelector('.config-label').textContent = isBi ? '1er jour' : "Jour d'envoi";
+    }
+  }
+}).catch(() => {});
+
+// ==================== SEND EMAIL (via server proxy + auto-refresh) ====================
+document.getElementById('sendEmailBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('sendEmailBtn');
+  const status = document.getElementById('emailStatus');
+  const toEmail = document.getElementById('emailTo').value.trim();
+
+  if (!toEmail || !toEmail.includes('@')) {
+    status.className = 'email-status show error';
+    status.innerHTML = '<i class="fa-solid fa-circle-xmark" style="margin-right:.4rem"></i> Veuillez entrer une adresse email valide.';
+    document.getElementById('emailTo').focus();
+    return;
+  }
+
+  // Loading state
+  btn.disabled = true;
+  btn.classList.add('sending');
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mise a jour du contenu...';
+  status.className = 'email-status show';
+  status.style.display = 'block';
+  status.style.background = 'rgba(2,132,199,.08)';
+  status.style.color = 'var(--cyan)';
+  status.style.border = '1px solid rgba(2,132,199,.2)';
+  status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="margin-right:.4rem"></i> Recherche des dernieres actualites IA avant envoi...';
+
+  try {
+    // Auto-refresh content before sending
+    await loadNews();
+
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Generation audio + envoi...';
+    status.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin" style="margin-right:.4rem"></i> Generation de la synthese audio et envoi de l\'email...';
+
+    const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const response = await fetch('/api/send-email', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        to: toEmail,
+        subject: `VeilleFlash - Digest du ${today}`,
+        html: emailHtmlContent,
+        transcript: transcriptText
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message || data.error || `Erreur HTTP ${response.status}`);
+
+    // Success
+    btn.classList.remove('sending');
+    btn.classList.add('success');
+    btn.innerHTML = '<i class="fa-solid fa-check"></i> Email envoye !';
+    status.className = 'email-status show success';
+    status.innerHTML = `<i class="fa-solid fa-circle-check" style="margin-right:.4rem"></i> Email envoye avec succes a <strong>${toEmail}</strong> (ID: ${data.id || 'OK'})`;
+
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.classList.remove('success');
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Envoyer maintenant';
+    }, 4000);
+
+  } catch (err) {
+    console.error('Send email error:', err);
+    btn.disabled = false;
+    btn.classList.remove('sending');
+    btn.classList.add('error');
+    btn.innerHTML = '<i class="fa-solid fa-xmark"></i> Echec';
+    status.className = 'email-status show error';
+    status.innerHTML = `<i class="fa-solid fa-circle-xmark" style="margin-right:.4rem"></i> Erreur : ${err.message}`;
+
+    setTimeout(() => {
+      btn.classList.remove('error');
+      btn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> Reessayer';
+    }, 3000);
+  }
+});
+
+// ==================== LOAD NEWS (Claude API + web_search) ====================
+async function loadNews() {
+  const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+  try {
+    const response = await fetch('/api/news');
+    if (!response.ok) throw new Error(`API error ${response.status}`);
+    const data = await response.json();
+
+    // Update articles
+    if (data.articles && data.articles.length > 0) {
+      articles = data.articles;
+      renderArticles(activeCat, document.getElementById('searchInput').value, true);
+    }
+
+    // Update digest
+    if (data.digest) {
+      digestData = data.digest;
+      updateDigest(data.digest, today);
+    }
+
+    // Update transcript
+    if (data.transcript) {
+      transcriptText = data.transcript;
+      updateTranscript(data.transcript);
+    }
+
+    // Store email HTML
+    if (data.emailHtml) {
+      emailHtmlContent = data.emailHtml;
+      updateEmailPreview(data.emailHtml);
+    }
+
+    // Update stats
+    document.getElementById('statArticles').textContent = articles.length;
+    const syncEl = document.querySelector('.stats-bar .stat-value:last-of-type');
+
+    // Update last sync time
+    const statsBar = document.getElementById('statsBar');
+    const syncItems = statsBar.querySelectorAll('.stat-item');
+    syncItems.forEach(item => {
+      if (item.textContent.includes('sync')) {
+        const val = item.querySelector('.stat-value');
+        if (val) val.textContent = new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+      }
+    });
+
+    // Update header date
+    document.querySelector('.header div:last-child').textContent = `v2.0.0 · ${today}`;
+
+    newsLoaded = true;
+    showToast('Contenu mis a jour avec les dernieres actualites !');
+
+  } catch (err) {
+    console.error('Load news error:', err);
+    showToast('Erreur de chargement : ' + err.message);
+    throw err;
+  }
+}
+
+function updateDigest(digest, today) {
+  const panel = document.getElementById('panel-digest');
+  const digestEl = panel.querySelector('.digest');
+  if (!digestEl) return;
+
+  // Update date
+  const dateEl = digestEl.querySelector('.digest-date');
+  if (dateEl) dateEl.textContent = today.toUpperCase();
+
+  // Update sub
+  const subEl = digestEl.querySelector('.digest-sub');
+  if (subEl) subEl.textContent = `Genere par Claude IA · ${articles.length} articles analyses · Sources multiples`;
+
+  // Update key points
+  if (digest.keyPoints) {
+    const keyPointsHtml = digest.keyPoints.map(kp => `
+      <div class="key-point"><div class="dot"></div><p>${kp}</p></div>
+    `).join('');
+    const h3s = digestEl.querySelectorAll('h3');
+    if (h3s[0] && h3s[0].nextElementSibling) {
+      // Remove old key points and insert new ones
+      let el = h3s[0].nextElementSibling;
+      const toRemove = [];
+      while (el && !el.matches('h3')) {
+        toRemove.push(el);
+        el = el.nextElementSibling;
+      }
+      toRemove.forEach(e => e.remove());
+      h3s[0].insertAdjacentHTML('afterend', keyPointsHtml);
+    }
+  }
+
+  // Update trends
+  if (digest.trends) {
+    const trendsHtml = digest.trends.map((t, i) => `
+      <div class="trend-card">
+        <div class="trend-label">Tendance #${i+1}</div>
+        <div class="trend-title">${t.title}</div>
+        <div class="trend-desc">${t.desc}</div>
+      </div>
+    `).join('');
+    const trendContainer = digestEl.querySelector('.trend-cards');
+    if (trendContainer) trendContainer.innerHTML = trendsHtml;
+  }
+
+  // Update recommended articles
+  const recArticles = articles.filter(a => a.relevance === 'haute').slice(0, 3);
+  const linksHtml = recArticles.map(a => `
+    <div class="digest-link"><i class="fa-solid fa-arrow-right"></i><a href="${a.url || '#'}" target="_blank">${a.title}</a><span class="dl-source">${a.source}</span></div>
+  `).join('');
+  const h3s = digestEl.querySelectorAll('h3');
+  if (h3s[2]) {
+    let el = h3s[2].nextElementSibling;
+    const toRemove = [];
+    while (el && !el.matches('.digest-sources')) {
+      toRemove.push(el);
+      el = el.nextElementSibling;
+    }
+    toRemove.forEach(e => e.remove());
+    h3s[2].insertAdjacentHTML('afterend', linksHtml);
+  }
+}
+
+function updateTranscript(text) {
+  const container = document.querySelector('.transcript');
+  if (!container) return;
+  // Split transcript into paragraphs (~100 words each)
+  const words = text.split(/\s+/);
+  const chunks = [];
+  for (let i = 0; i < words.length; i += 80) {
+    chunks.push(words.slice(i, i + 80).join(' '));
+  }
+  const totalDuration = chunks.length * 100; // rough estimate
+  let html = '<div class="transcript-title"><i class="fa-solid fa-closed-captioning"></i> Transcription</div>';
+  chunks.forEach((chunk, i) => {
+    const startSec = Math.floor(i * (totalDuration / chunks.length));
+    const endSec = Math.floor((i+1) * (totalDuration / chunks.length));
+    const min = Math.floor(startSec / 60);
+    const sec = startSec % 60;
+    const ts = `${String(min).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+    html += `<div class="transcript-p${i===0?' active':''}" data-start="${startSec}" data-end="${endSec}">
+      <span class="transcript-ts">[${ts}]</span>
+      ${chunk}
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function updateEmailPreview(html) {
+  // Update the email preview in the email tab
+  const emailBody = document.querySelector('.email-body');
+  if (emailBody && html) {
+    // Extract body content from the full HTML email
+    const match = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
+    if (match) {
+      emailBody.innerHTML = match[1];
+    }
+  }
+  // Update date in email fields
+  const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const subjectEl = document.querySelector('.email-field-value:last-child');
+}
+
+// ==================== INITIAL LOAD ====================
+// Show loading state
+document.getElementById('articlesGrid').innerHTML = `
+  <div style="text-align:center;padding:3rem;color:var(--text-muted)">
+    <i class="fa-solid fa-circle-notch fa-spin" style="font-size:2rem;margin-bottom:1rem;display:block;color:var(--cyan)"></i>
+    Recherche des dernieres actualites IA en cours...<br>
+    <span style="font-size:.75rem">Claude analyse les sources en temps reel</span>
+  </div>
+`;
+
+// Load news on startup
+loadNews().catch(() => {
+  document.getElementById('articlesGrid').innerHTML = `
+    <div style="text-align:center;padding:3rem;color:var(--text-muted)">
+      <i class="fa-solid fa-triangle-exclamation" style="font-size:2rem;margin-bottom:1rem;display:block;color:var(--red)"></i>
+      Erreur de chargement. Verifiez que le serveur tourne sur le port 3456.<br>
+      <button class="btn btn-primary" style="margin-top:1rem" onclick="location.reload()"><i class="fa-solid fa-refresh"></i> Recharger</button>
+    </div>
+  `;
+});
+</script>
+</body>
+</html>
